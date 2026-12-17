@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Octane\Events\RequestReceived;
-use Laravel\Octane\Events\TaskReceived;
-use Laravel\Octane\Events\TickReceived;
 use LdapRecord\Connection;
 use LdapRecord\Container;
 use LdapRecord\Laravel\Commands\BrowseLdapServer;
@@ -35,7 +32,6 @@ class LdapServiceProvider extends ServiceProvider
         $this->registerCommands();
         $this->registerConfiguration();
         $this->registerLdapConnections();
-        $this->registerOctaneListeners();
 
         if ($this->app->runningUnitTests()) {
             $this->app->singleton(LdapDatabaseManager::class);
@@ -110,21 +106,12 @@ class LdapServiceProvider extends ServiceProvider
         );
 
         $this->registerConfiguredConnections();
-    }
 
-    /**
-     * Close LDAP sessions before an Octane worker handles another operation.
-     */
-    protected function registerOctaneListeners(): void
-    {
-        Event::listen(
-            [RequestReceived::class, TaskReceived::class, TickReceived::class],
-            static function (): void {
-                foreach (Container::getConnections() as $connection) {
-                    $connection->disconnect();
-                }
+        $this->app->rebinding('app', static function () {
+            foreach (Container::getConnections() as $connection) {
+                $connection->disconnect();
             }
-        );
+        });
     }
 
     /**
