@@ -106,6 +106,12 @@ class LdapServiceProvider extends ServiceProvider
         );
 
         $this->registerConfiguredConnections();
+
+        $this->app->rebinding('app', static function () {
+            foreach (Container::getConnections() as $connection) {
+                $connection->disconnect();
+            }
+        });
     }
 
     /**

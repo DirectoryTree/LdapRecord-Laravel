@@ -52,6 +52,19 @@ class LdapServiceProviderTest extends TestCase
         $this->assertFileExists(config_path('ldap.php'));
     }
 
+    public function test_disconnects_registered_connections_when_the_application_changes()
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->expects($this->once())->method('disconnect');
+
+        Container::addConnection($connection, 'alpha');
+
+        $app = clone $this->app;
+        $app->instance('app', $app);
+
+        $this->assertSame($connection, Container::getConnection('alpha'));
+    }
+
     public function test_connections_from_environment_variables_are_setup()
     {
         tap(Container::getConnection('alpha'), function (Connection $connection) {
